@@ -27,3 +27,13 @@ Consulte o `package.json` para a lista completa de scripts disponíveis. Os prin
 1. **Use sempre Bun**: Gerencie dependências (`bun add`, `bun add -d`, `bun install`) e execute scripts exclusivamente com `bun`. Não utilize `npm`, `yarn` ou `pnpm`, e não gere `package-lock.json` ou `yarn.lock`.
 2. **Next.js App Router**: Organize páginas, layouts e rotas de API dentro de `app/`, seguindo as convenções do App Router (Server Components por padrão; utilize `"use client"` apenas quando houver necessidade de interatividade no cliente).
 3. **Idioma**: A interface e o conteúdo voltado ao usuário utilizam português (`pt-BR`), mas **todo o código deve ser escrito sempre em inglês** (nomes de variáveis, funções, componentes, arquivos, rotas e comentários técnicos).
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
