@@ -1,37 +1,8 @@
 import { Suspense } from "react";
 import ConfettiBurst from "./components/confetti-burst";
+import { getPublishedContentsCount } from "./lib/published-contents-count";
 
-const TABNEWS_CONTENTS_ENDPOINT =
-  "https://www.tabnews.com.br/api/v1/contents?strategy=new&per_page=1";
 const OFFICIAL_TABNEWS_URL = "https://www.tabnews.com.br";
-const STATS_REVALIDATE_SECONDS = 60;
-
-async function fetchPublishedContentsCount() {
-  try {
-    const response = await fetch(TABNEWS_CONTENTS_ENDPOINT, {
-      next: { revalidate: STATS_REVALIDATE_SECONDS },
-      signal: AbortSignal.timeout(4000),
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const rawTotal = response.headers.get("x-pagination-total-rows");
-    if (!rawTotal) {
-      return null;
-    }
-
-    const parsedTotal = Number.parseInt(rawTotal, 10);
-    if (!Number.isFinite(parsedTotal) || parsedTotal < 0) {
-      return null;
-    }
-
-    return parsedTotal;
-  } catch {
-    return null;
-  }
-}
 
 function StatsSkeleton() {
   return (
@@ -45,7 +16,7 @@ function StatsSkeleton() {
 }
 
 async function PublishedContentsStats() {
-  const publishedContentsCount = await fetchPublishedContentsCount();
+  const publishedContentsCount = await getPublishedContentsCount();
   if (publishedContentsCount === null) {
     return null;
   }
