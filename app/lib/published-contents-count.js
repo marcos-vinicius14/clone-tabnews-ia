@@ -32,33 +32,49 @@ export function createPublishedContentsCountReader({
   endpointUrl = OFFICIAL_TABNEWS_CONTENTS_ENDPOINT,
   timeoutMs = OFFICIAL_TABNEWS_TIMEOUT_MS,
 } = {}) {
+  let inFlightRequest = null;
+
+  async function fetchPublishedContentsCountFromUpstream() {
+    const response = await fetchImpl(endpointUrl, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    try {
+      if (response.status !== 200) {
+        throw new Error(
+          `Official TabNews responded with HTTP ${response.status}`,
+        );
+      }
+
+      const parsedCount = parseTotalRowsHeader(
+        response.headers.get("x-pagination-total-rows"),
+      );
+
+      if (parsedCount === null) {
+        throw new Error(
+          "Invalid or missing x-pagination-total-rows header from Official TabNews",
+        );
+      }
+
+      return parsedCount;
+    } finally {
+      await response.body?.cancel().catch(() => {});
+    }
+  }
+
   const loadPublishedContentsCount = cacheWrapper(
-    async function fetchPublishedContentsCountFromUpstream() {
-      const response = await fetchImpl(endpointUrl, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(timeoutMs),
-      });
+    async function loadSingleFlightPublishedContentsCount() {
+      if (inFlightRequest !== null) {
+        return inFlightRequest;
+      }
+
+      inFlightRequest = fetchPublishedContentsCountFromUpstream();
 
       try {
-        if (response.status !== 200) {
-          throw new Error(
-            `Official TabNews responded with HTTP ${response.status}`,
-          );
-        }
-
-        const parsedCount = parseTotalRowsHeader(
-          response.headers.get("x-pagination-total-rows"),
-        );
-
-        if (parsedCount === null) {
-          throw new Error(
-            "Invalid or missing x-pagination-total-rows header from Official TabNews",
-          );
-        }
-
-        return parsedCount;
+        return await inFlightRequest;
       } finally {
-        await response.body?.cancel().catch(() => {});
+        inFlightRequest = null;
       }
     },
     PUBLISHED_CONTENTS_CACHE_KEY,

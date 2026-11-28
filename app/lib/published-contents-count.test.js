@@ -307,4 +307,89 @@ describe("Published Contents Count reader", () => {
     expect(await getPublishedContentsCount()).toBe(32498);
     expect(upstreamCalls).toBe(3);
   });
+
+  test("coalesces concurrent cold-miss calls that succeed into a single Official TabNews fetch", async () => {
+    let upstreamCalls = 0;
+    let resolveFetch;
+    const { response, tracker } = createTrackedResponse({
+      status: 200,
+      totalRowsHeader: "32498",
+    });
+    const { cacheWrapper } = createInMemoryCacheWrapper({
+      nowMs: () => 1_000_000,
+    });
+
+    const getPublishedContentsCount = createPublishedContentsCountReader({
+      cacheWrapper,
+      fetchImpl: () => {
+        upstreamCalls += 1;
+        return new Promise((resolve) => {
+          resolveFetch = resolve;
+        });
+      },
+    });
+
+    const pendingCalls = [
+      getPublishedContentsCount(),
+      getPublishedContentsCount(),
+      getPublishedContentsCount(),
+    ];
+
+    expect(upstreamCalls).toBe(1);
+
+    resolveFetch(response);
+    const results = await Promise.all(pendingCalls);
+
+    expect(results).toEqual([32498, 32498, 32498]);
+    expect(upstreamCalls).toBe(1);
+    expect(tracker.bodyConsumed).toBe(false);
+    expect(tracker.bodyCancelled).toBe(true);
+  });
+
+  test("coalesces concurrent cold-miss calls that fail into a single Official TabNews fetch and recovers on a subsequent call", async () => {
+    let upstreamCalls = 0;
+    let rejectFirstFetch;
+    const { response: recoveryResponse, tracker: recoveryTracker } =
+      createTrackedResponse({
+        status: 200,
+        totalRowsHeader: "32498",
+      });
+    const { cacheWrapper } = createInMemoryCacheWrapper({
+      nowMs: () => 1_000_000,
+    });
+
+    const getPublishedContentsCount = createPublishedContentsCountReader({
+      cacheWrapper,
+      fetchImpl: () => {
+        upstreamCalls += 1;
+        if (upstreamCalls === 1) {
+          return new Promise((_, reject) => {
+            rejectFirstFetch = reject;
+          });
+        }
+        return Promise.resolve(recoveryResponse);
+      },
+    });
+
+    const pendingCalls = [
+      getPublishedContentsCount(),
+      getPublishedContentsCount(),
+      getPublishedContentsCount(),
+    ];
+
+    expect(upstreamCalls).toBe(1);
+
+    rejectFirstFetch(new TypeError("Official TabNews temporarily unreachable"));
+    const failedResults = await Promise.all(pendingCalls);
+
+    expect(failedResults).toEqual([null, null, null]);
+    expect(upstreamCalls).toBe(1);
+
+    const recoveredCount = await getPublishedContentsCount();
+
+    expect(recoveredCount).toBe(32498);
+    expect(upstreamCalls).toBe(2);
+    expect(recoveryTracker.bodyConsumed).toBe(false);
+    expect(recoveryTracker.bodyCancelled).toBe(true);
+  });
 });

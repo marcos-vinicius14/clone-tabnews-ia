@@ -3,6 +3,7 @@ import ConfettiBurst from "./components/confetti-burst";
 import { getPublishedContentsCount } from "./lib/published-contents-count";
 
 const OFFICIAL_TABNEWS_URL = "https://www.tabnews.com.br";
+const PT_BR_NUMBER_FORMATTER = new Intl.NumberFormat("pt-BR");
 
 function StatsSkeleton() {
   return (
@@ -21,9 +22,7 @@ async function PublishedContentsStats() {
     return null;
   }
 
-  const formattedCount = new Intl.NumberFormat("pt-BR").format(
-    publishedContentsCount,
-  );
+  const formattedCount = PT_BR_NUMBER_FORMATTER.format(publishedContentsCount);
 
   return (
     <div className="stats-box">
