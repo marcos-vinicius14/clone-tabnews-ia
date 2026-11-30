@@ -5,12 +5,34 @@
     "dev": "bun --bun next dev",
     "build": "bun --bun next build",
     "start": "bun --bun next start",
-    "test": "bun test"
+    "test": "bun test",
+    "lint": "bun --bun eslint .",
+    "lint:fix": "bun --bun eslint . --fix",
+    "format": "bun --bun prettier --write .",
+    "format:check": "bun --bun prettier --check .",
+    "prepare": "bun --bun husky"
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs,cjs}": [
+      "bun --bun eslint --fix",
+      "bun --bun prettier --write"
+    ],
+    "*.{json,css,md,yml,yaml}": [
+      "bun --bun prettier --write"
+    ]
   },
   "dependencies": {
     "next": "16.4.6",
     "react": "^19.3.1",
     "react-confetti": "^6.4.0",
     "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "eslint-config-next": "^16.4.6",
+    "eslint-config-prettier": "^10.1.9",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1"
   }
 }
