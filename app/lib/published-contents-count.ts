@@ -8,7 +8,30 @@ export const PUBLISHED_CONTENTS_CACHE_KEY = [
   "official-tabnews-published-contents-count",
 ];
 
-function parseTotalRowsHeader(rawValue) {
+export type FetchLike = (
+  input: string,
+  init?: RequestInit,
+) => Promise<Response>;
+
+export interface CacheOptions {
+  revalidate?: number | false;
+  tags?: string[];
+}
+
+export type CacheWrapper = <TArgs extends unknown[], TResult>(
+  cb: (...args: TArgs) => Promise<TResult>,
+  keyParts?: string[],
+  options?: CacheOptions,
+) => (...args: TArgs) => Promise<TResult>;
+
+export interface PublishedContentsCountReaderOptions {
+  fetchImpl?: FetchLike;
+  cacheWrapper?: CacheWrapper;
+  endpointUrl?: string;
+  timeoutMs?: number;
+}
+
+function parseTotalRowsHeader(rawValue: string | null): number | null {
   if (typeof rawValue !== "string") {
     return null;
   }
@@ -31,10 +54,10 @@ export function createPublishedContentsCountReader({
   cacheWrapper = unstable_cache,
   endpointUrl = OFFICIAL_TABNEWS_CONTENTS_ENDPOINT,
   timeoutMs = OFFICIAL_TABNEWS_TIMEOUT_MS,
-} = {}) {
-  let inFlightRequest = null;
+}: PublishedContentsCountReaderOptions = {}): () => Promise<number | null> {
+  let inFlightRequest: Promise<number> | null = null;
 
-  async function fetchPublishedContentsCountFromUpstream() {
+  async function fetchPublishedContentsCountFromUpstream(): Promise<number> {
     const response = await fetchImpl(endpointUrl, {
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
@@ -64,7 +87,7 @@ export function createPublishedContentsCountReader({
   }
 
   const loadPublishedContentsCount = cacheWrapper(
-    async function loadSingleFlightPublishedContentsCount() {
+    async function loadSingleFlightPublishedContentsCount(): Promise<number> {
       if (inFlightRequest !== null) {
         return inFlightRequest;
       }
@@ -81,7 +104,7 @@ export function createPublishedContentsCountReader({
     { revalidate: PUBLISHED_CONTENTS_REVALIDATE_SECONDS },
   );
 
-  return async function getPublishedContentsCount() {
+  return async function getPublishedContentsCount(): Promise<number | null> {
     try {
       return await loadPublishedContentsCount();
     } catch {
