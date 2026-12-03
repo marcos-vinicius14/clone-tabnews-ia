@@ -1,16 +1,38 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type CacheOptions,
+  type CacheWrapper,
   createPublishedContentsCountReader,
   PUBLISHED_CONTENTS_CACHE_KEY,
   PUBLISHED_CONTENTS_REVALIDATE_SECONDS,
 } from "./published-contents-count";
 
-function createInMemoryCacheWrapper({ nowMs = () => 0 } = {}) {
-  const registrations = [];
+interface CacheRegistration {
+  keyParts?: string[];
+  options?: CacheOptions;
+}
 
-  function cacheWrapper(loader, keyParts, options) {
+interface StreamTracker {
+  bodyConsumed: boolean;
+  bodyCancelled: boolean;
+}
+
+interface ObservedRequest {
+  url: string;
+  options?: RequestInit;
+}
+
+function createInMemoryCacheWrapper({
+  nowMs = () => 0,
+}: { nowMs?: () => number } = {}) {
+  const registrations: CacheRegistration[] = [];
+
+  const cacheWrapper: CacheWrapper = (loader, keyParts, options) => {
     registrations.push({ keyParts, options });
-    let entry = null;
+    let entry: {
+      value: Awaited<ReturnType<typeof loader>>;
+      cachedAtMs: number;
+    } | null = null;
     const revalidateMs =
       typeof options?.revalidate === "number" ? options.revalidate * 1000 : 0;
 
@@ -31,13 +53,19 @@ function createInMemoryCacheWrapper({ nowMs = () => 0 } = {}) {
         throw error;
       }
     };
-  }
+  };
 
   return { cacheWrapper, registrations };
 }
 
-function createTrackedResponse({ status = 200, totalRowsHeader } = {}) {
-  const tracker = {
+function createTrackedResponse({
+  status = 200,
+  totalRowsHeader,
+}: {
+  status?: number;
+  totalRowsHeader?: string;
+} = {}): { response: Response; tracker: StreamTracker } {
+  const tracker: StreamTracker = {
     bodyConsumed: false,
     bodyCancelled: false,
   };
@@ -50,7 +78,7 @@ function createTrackedResponse({ status = 200, totalRowsHeader } = {}) {
   const stream =
     status === 204
       ? null
-      : new ReadableStream(
+      : new ReadableStream<Uint8Array>(
           {
             pull(controller) {
               tracker.bodyConsumed = true;
@@ -72,8 +100,8 @@ function createTrackedResponse({ status = 200, totalRowsHeader } = {}) {
 
 describe("Published Contents Count reader", () => {
   test("extracts valid non-negative integers from Official TabNews header with no-store, timeout signal, and cancelled response body", async () => {
-    const observedRequests = [];
-    const observedStreams = [];
+    const observedRequests: ObservedRequest[] = [];
+    const observedStreams: StreamTracker[] = [];
     const headerSamples = ["32498", "0", " 32498 "];
 
     for (const sample of headerSamples) {
@@ -100,8 +128,8 @@ describe("Published Contents Count reader", () => {
       expect(request.url).toBe(
         "https://www.tabnews.com.br/api/v1/contents?strategy=new&per_page=1",
       );
-      expect(request.options.cache).toBe("no-store");
-      expect(request.options.signal).toBeInstanceOf(AbortSignal);
+      expect(request.options?.cache).toBe("no-store");
+      expect(request.options?.signal).toBeInstanceOf(AbortSignal);
     }
 
     for (const stream of observedStreams) {
@@ -183,8 +211,11 @@ describe("Published Contents Count reader", () => {
   });
 
   test("preserves the last valid Published Contents Count when revalidation after 900 seconds fails", async () => {
-    const responseTrackersWithBody = [];
-    const failureScenarios = [
+    const responseTrackersWithBody: StreamTracker[] = [];
+    const failureScenarios: Array<{
+      name: string;
+      runFetch: () => Promise<Response>;
+    }> = [
       {
         name: "network rejection",
         runFetch: async () => {
@@ -310,7 +341,7 @@ describe("Published Contents Count reader", () => {
 
   test("coalesces concurrent cold-miss calls that succeed into a single Official TabNews fetch", async () => {
     let upstreamCalls = 0;
-    let resolveFetch;
+    let resolveFetch: ((value: Response) => void) | undefined;
     const { response, tracker } = createTrackedResponse({
       status: 200,
       totalRowsHeader: "32498",
@@ -323,7 +354,7 @@ describe("Published Contents Count reader", () => {
       cacheWrapper,
       fetchImpl: () => {
         upstreamCalls += 1;
-        return new Promise((resolve) => {
+        return new Promise<Response>((resolve) => {
           resolveFetch = resolve;
         });
       },
@@ -337,7 +368,7 @@ describe("Published Contents Count reader", () => {
 
     expect(upstreamCalls).toBe(1);
 
-    resolveFetch(response);
+    resolveFetch?.(response);
     const results = await Promise.all(pendingCalls);
 
     expect(results).toEqual([32498, 32498, 32498]);
@@ -348,7 +379,7 @@ describe("Published Contents Count reader", () => {
 
   test("coalesces concurrent cold-miss calls that fail into a single Official TabNews fetch and recovers on a subsequent call", async () => {
     let upstreamCalls = 0;
-    let rejectFirstFetch;
+    let rejectFirstFetch: ((reason?: unknown) => void) | undefined;
     const { response: recoveryResponse, tracker: recoveryTracker } =
       createTrackedResponse({
         status: 200,
@@ -363,7 +394,7 @@ describe("Published Contents Count reader", () => {
       fetchImpl: () => {
         upstreamCalls += 1;
         if (upstreamCalls === 1) {
-          return new Promise((_, reject) => {
+          return new Promise<Response>((_, reject) => {
             rejectFirstFetch = reject;
           });
         }
@@ -379,7 +410,9 @@ describe("Published Contents Count reader", () => {
 
     expect(upstreamCalls).toBe(1);
 
-    rejectFirstFetch(new TypeError("Official TabNews temporarily unreachable"));
+    rejectFirstFetch?.(
+      new TypeError("Official TabNews temporarily unreachable"),
+    );
     const failedResults = await Promise.all(pendingCalls);
 
     expect(failedResults).toEqual([null, null, null]);
