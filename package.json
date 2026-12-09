@@ -6,6 +6,7 @@
     "build": "bun --bun next build",
     "start": "bun --bun next start",
     "test": "bun test",
+    "typecheck": "bun --bun next typegen && bun --bun tsc --noEmit",
     "lint": "bun --bun eslint .",
     "lint:fix": "bun --bun eslint . --fix",
     "format": "bun --bun prettier --write .",
@@ -13,7 +14,7 @@
     "prepare": "bun --bun husky"
   },
   "lint-staged": {
-    "*.{js,jsx,mjs,cjs}": [
+    "*.{ts,tsx,mts,cts}": [
       "bun --bun eslint --fix",
       "bun --bun prettier --write"
     ],
@@ -28,11 +29,16 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^10.16.0",
     "eslint-config-next": "^16.4.6",
     "eslint-config-prettier": "^10.1.9",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "typescript": "^6"
   }
 }
