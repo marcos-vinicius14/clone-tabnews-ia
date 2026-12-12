@@ -28,6 +28,8 @@ Consulte o `package.json` para a lista completa de scripts disponíveis. Os prin
 2. **Next.js App Router**: Organize páginas, layouts e rotas de API dentro de `app/`, seguindo as convenções do App Router (Server Components por padrão; utilize `"use client"` apenas quando houver necessidade de interatividade no cliente).
 3. **Idioma**: A interface e o conteúdo voltado ao usuário utilizam português (`pt-BR`), mas **todo o código deve ser escrito sempre em inglês** (nomes de variáveis, funções, componentes, arquivos, rotas e comentários técnicos).
 4. **TypeScript estrito em todo o projeto**: Escreva todos os arquivos de código, testes e configuração em TypeScript (`.ts` / `.tsx`), mantendo `allowJs: false` e `strict: true` no `tsconfig.json`.
+5. **Testes E2E obrigatórios por rota**: Toda rota (página ou Route Handler em `app/`) deve possuir testes E2E executando contra o servidor HTTP real e o banco de dados real.
+6. **Priorize APIs nativas do Bun**: Utilize sempre as APIs e bibliotecas nativas do Bun (como `Bun.SQL`, `bun:test`, `Bun.file`, `Bun.password`, entre outras); adicione dependências externas somente quando forem estritamente necessárias.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
