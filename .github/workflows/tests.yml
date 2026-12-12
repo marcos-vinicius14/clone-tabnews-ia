@@ -16,6 +16,27 @@ jobs:
   test:
     name: Tests
     runs-on: ubuntu-latest
+    services:
+      database:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: local_user
+          POSTGRES_DB: local_db
+          POSTGRES_PASSWORD: local_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U local_user -d local_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: local_user
+      POSTGRES_DB: local_db
+      POSTGRES_PASSWORD: local_password
+      DATABASE_URL: postgres://local_user:local_password@localhost:5432/local_db
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
