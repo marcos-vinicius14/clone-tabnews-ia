@@ -1,0 +1,2 @@
+[test]
+preload = ["./infra/test-setup.ts"]
