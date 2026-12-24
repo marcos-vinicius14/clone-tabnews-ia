@@ -1,6 +1,9 @@
 {
   "name": "clone-tabnews-ia",
   "private": true,
+  "engines": {
+    "node": "26"
+  },
   "scripts": {
     "dev": "bun --bun next dev",
     "build": "bun --bun next build",
