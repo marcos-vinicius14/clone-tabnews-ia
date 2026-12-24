@@ -30,6 +30,7 @@ Consulte o `package.json` para a lista completa de scripts disponíveis. Os prin
 4. **TypeScript estrito em todo o projeto**: Escreva todos os arquivos de código, testes e configuração em TypeScript (`.ts` / `.tsx`), mantendo `allowJs: false` e `strict: true` no `tsconfig.json`.
 5. **Testes E2E obrigatórios por rota**: Toda rota (página ou Route Handler em `app/`) deve possuir testes E2E executando contra o servidor HTTP real e o banco de dados real.
 6. **Priorize APIs nativas do Bun**: Utilize sempre as APIs e bibliotecas nativas do Bun (como `Bun.SQL`, `bun:test`, `Bun.file`, `Bun.password`, entre outras); adicione dependências externas somente quando forem estritamente necessárias.
+7. **GitFlow a partir da `main` atualizada**: Para cada alteração (quando autorizado a trabalhar com git), atualize a `main` (`git fetch origin && git checkout main && git pull`), crie uma branch descritiva a partir dela (ex.: `feat/...`, `fix/...`, `chore/...`, `docs/...`) e abra um Pull Request para a `main`. Após o merge, atualize a `main` local e apague tanto a branch local (`git branch -d <branch>`) quanto a remota (`git push origin --delete <branch>` ou `gh pr merge --delete-branch`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 
